@@ -1,0 +1,1104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Family Portfolio Tracker</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#f0f2f5;color:#1a1a2e;font-size:14px}
+:root{--indigo:#4f46e5;--indigo-light:#e0e7ff;--green:#059669;--green-light:#d1fae5;--red:#dc2626;--red-light:#fee2e2;--amber:#d97706;--amber-light:#fef3c7;--gray:#6b7280;--border:#e5e7eb;--white:#fff;--surface:#f9fafb}
+
+/* ── SETUP WIZARD ── */
+#setup-overlay{position:fixed;inset:0;background:linear-gradient(135deg,#1e1b4b,#312e81,#4c1d95);z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px}
+.setup-box{background:#fff;border-radius:20px;padding:40px;max-width:600px;width:100%;box-shadow:0 25px 60px rgba(0,0,0,.4)}
+.setup-logo{font-size:36px;margin-bottom:8px}
+.setup-title{font-size:24px;font-weight:900;color:#1e1b4b;margin-bottom:4px}
+.setup-sub{font-size:13px;color:#6b7280;margin-bottom:32px}
+.setup-step{display:none}
+.setup-step.active{display:block}
+.step-num{display:inline-block;background:#e0e7ff;color:#3730a3;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:800;margin-bottom:12px}
+.setup-step h3{font-size:16px;font-weight:800;color:#1e1b4b;margin-bottom:8px}
+.setup-step p{font-size:13px;color:#4b5563;line-height:1.7;margin-bottom:16px}
+.setup-input{width:100%;padding:10px 14px;border:1px solid #d1d5db;border-radius:8px;font-size:14px;outline:none;margin-bottom:12px}
+.setup-input:focus{border-color:#4f46e5;box-shadow:0 0 0 3px rgba(99,102,241,.15)}
+.setup-btn{width:100%;padding:12px;border:none;border-radius:10px;font-size:15px;font-weight:800;cursor:pointer;background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;margin-top:4px;transition:opacity .15s}
+.setup-btn:hover{opacity:.9}
+.setup-btn-sec{background:#f3f4f6;color:#374151;margin-top:8px}
+.setup-code{background:#1e1b4b;color:#a5f3fc;padding:12px 16px;border-radius:8px;font-family:monospace;font-size:12px;margin-bottom:12px;word-break:break-all;position:relative}
+.copy-btn{position:absolute;top:8px;right:8px;background:#334155;color:#e2e8f0;border:none;border-radius:5px;padding:3px 8px;font-size:11px;cursor:pointer}
+.copy-btn:hover{background:#475569}
+.setup-steps-nav{display:flex;gap:8px;margin-bottom:28px}
+.snav{height:4px;flex:1;border-radius:999px;background:#e5e7eb;transition:background .3s}
+.snav.done{background:#4f46e5}
+.offline-btn{width:100%;padding:10px;border:1px solid #d1d5db;border-radius:8px;background:#fff;color:#6b7280;font-size:13px;font-weight:700;cursor:pointer;margin-top:8px}
+.offline-btn:hover{background:#f9fafb}
+.check-list{list-style:none;margin-bottom:16px}
+.check-list li{font-size:13px;color:#374151;padding:5px 0;display:flex;align-items:flex-start;gap:8px;line-height:1.5}
+.check-list li::before{content:'→';color:#4f46e5;font-weight:800;flex-shrink:0}
+
+/* ── HEADER ── */
+.header{background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;padding:14px 24px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.header-left{display:flex;align-items:center;gap:14px}
+.header-title h1{font-size:18px;font-weight:900}
+.header-title p{font-size:11px;opacity:.7;margin-top:2px}
+.sync-badge{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.15);padding:5px 12px;border-radius:999px;font-size:12px;font-weight:700}
+.sync-dot{width:7px;height:7px;border-radius:50%;background:#6ee7b7}
+.sync-dot.syncing{background:#fbbf24;animation:pulse 1s infinite}
+.sync-dot.error{background:#fca5a5}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.header-stats{display:flex;gap:20px;flex-wrap:wrap}
+.hstat{text-align:center}
+.hstat-val{font-size:16px;font-weight:900}
+.hstat-lbl{font-size:10px;opacity:.65;margin-top:1px}
+.hdr-right{display:flex;align-items:center;gap:10px}
+.hdr-btn{padding:6px 12px;border:1px solid rgba(255,255,255,.35);border-radius:7px;background:transparent;color:#fff;font-size:12px;font-weight:700;cursor:pointer}
+.hdr-btn:hover{background:rgba(255,255,255,.15)}
+
+/* ── TABS ── */
+.tabs{background:#fff;border-bottom:1px solid var(--border);display:flex;padding:0 24px;overflow-x:auto}
+.tab-btn{padding:13px 16px;border:none;background:transparent;cursor:pointer;font-size:13px;font-weight:700;color:var(--gray);border-bottom:3px solid transparent;white-space:nowrap;transition:color .15s}
+.tab-btn.active{color:var(--indigo);border-bottom-color:var(--indigo)}
+
+/* ── CONTENT ── */
+.content{padding:20px 24px;max-width:1440px;margin:0 auto}
+.tab-pane{display:none}
+.tab-pane.active{display:block}
+
+/* ── CARDS ── */
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;margin-bottom:20px}
+.stat-card{background:#fff;border-radius:10px;padding:14px 18px;border:1px solid var(--border);border-top:3px solid var(--indigo)}
+.stat-card.green{border-top-color:var(--green)}.stat-card.red{border-top-color:var(--red)}.stat-card.amber{border-top-color:var(--amber)}.stat-card.pink{border-top-color:#be185d}
+.stat-label{font-size:10px;text-transform:uppercase;letter-spacing:1px;font-weight:700;color:var(--gray)}
+.stat-value{font-size:19px;font-weight:900;color:#111827;margin-top:4px}
+.stat-sub{font-size:11px;color:var(--gray);margin-top:2px}
+.chart-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px}
+.chart-card{background:#fff;border-radius:10px;padding:16px 20px;border:1px solid var(--border)}
+.chart-title{font-weight:800;font-size:13px;margin-bottom:12px;color:#111827}
+.inv-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}
+.inv-card{border-radius:10px;padding:14px 16px}
+.inv-card.d{background:#eef2ff;border:1px solid #c7d2fe}.inv-card.n{background:#fdf2f8;border:1px solid #fbcfe8}.inv-card.r{background:#fffbeb;border:1px solid #fde68a}
+.inv-name{font-weight:800;font-size:13px;margin-bottom:8px}
+.inv-card.d .inv-name{color:#3730a3}.inv-card.n .inv-name{color:#be185d}.inv-card.r .inv-name{color:#b45309}
+.inv-row{display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px;color:#374151}
+.inv-row strong{font-weight:700}
+.perf-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.perf-card{background:#fff;border-radius:10px;padding:16px 20px;border:1px solid var(--border)}
+.perf-item{padding:7px 0;border-bottom:1px solid #f3f4f6}.perf-item:last-child{border-bottom:none}
+.perf-fund{font-weight:600;font-size:12px;color:#374151;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:280px}
+.perf-meta{display:flex;justify-content:space-between;margin-top:3px;font-size:12px}
+
+/* ── TABLE ── */
+.table-wrap{overflow-x:auto;border-radius:10px;border:1px solid var(--border);background:#fff}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{padding:10px 12px;text-align:left;font-weight:700;color:#374151;border-bottom:2px solid var(--border);background:var(--surface);white-space:nowrap;position:sticky;top:0;z-index:1}
+td{padding:9px 12px;border-bottom:1px solid #f3f4f6;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#fafafa}
+tfoot td{background:var(--surface);font-weight:800;border-top:2px solid var(--border)}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+td.mono{font-family:monospace;font-size:11px;color:var(--gray)}
+
+/* ── BADGES ── */
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700}
+.badge-green{background:var(--green-light);color:#065f46}.badge-red{background:var(--red-light);color:#991b1b}
+.badge-blue{background:#dbeafe;color:#1d4ed8}.badge-amber{background:var(--amber-light);color:#92400e}
+.badge-purple{background:var(--indigo-light);color:#3730a3}.badge-pink{background:#fce7f3;color:#9d174d}
+.inv-pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:700}
+.ip-d{background:#eef2ff;color:#3730a3}.ip-n{background:#fdf2f8;color:#9d174d}.ip-r{background:#fffbeb;color:#92400e}
+
+/* ── CONTROLS ── */
+.ctrl-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.ctrl-bar input[type=text]{padding:8px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;width:220px;outline:none}
+.ctrl-bar input[type=text]:focus{border-color:var(--indigo);box-shadow:0 0 0 3px rgba(99,102,241,.1)}
+.filter-pills{display:flex;gap:4px;flex-wrap:wrap}
+.fpill{padding:5px 12px;border:none;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;background:#f3f4f6;color:#374151;transition:all .15s}
+.fpill.active-all{background:#374151;color:#fff}.fpill.active-d{background:#4f46e5;color:#fff}
+.fpill.active-n{background:#be185d;color:#fff}.fpill.active-r{background:#b45309;color:#fff}
+
+/* ── BUTTONS ── */
+.btn{padding:7px 14px;border:none;border-radius:7px;font-weight:700;cursor:pointer;font-size:12px;transition:opacity .15s}
+.btn:hover{opacity:.85}
+.btn-primary{background:var(--indigo);color:#fff}.btn-green{background:var(--green);color:#fff}
+.btn-red{background:var(--red);color:#fff}.btn-edit{background:#e0e7ff;color:#3730a3}
+.btn-del{background:#fee2e2;color:#991b1b}.btn-save{background:#10b981;color:#fff}
+.btn-cancel{background:#e5e7eb;color:#374151}.btn-sm{padding:4px 9px;font-size:11px}.btn-lg{padding:10px 22px;font-size:13px}
+
+/* ── FORMS ── */
+.form-box{background:#f0f9ff;border:1px solid #bae6fd;border-radius:10px;padding:16px;margin-bottom:14px}
+.form-box.green-form{background:#f0fdf4;border-color:#bbf7d0}
+.form-title{font-weight:700;font-size:13px;margin-bottom:10px;color:#0369a1}
+.form-title.green-t{color:#166534}
+.form-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.form-label{font-size:11px;color:#374151;font-weight:600}
+.form-label input,.form-label select{margin-top:3px;width:100%;padding:5px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px;background:#fff;outline:none}
+.form-label input:focus,.form-label select:focus{border-color:var(--indigo)}
+.form-actions{display:flex;gap:8px;margin-top:12px}
+.edit-input{border:1px solid var(--border);border-radius:5px;padding:3px 6px;font-size:12px;width:100%;outline:none}
+.edit-input:focus{border-color:var(--indigo)}
+.edit-select{border:1px solid var(--border);border-radius:5px;padding:3px 6px;font-size:12px;width:100%;background:#fff;outline:none}
+
+/* ── INFO BOXES ── */
+.info-box{padding:14px;border-radius:10px;font-size:13px;margin-bottom:16px;line-height:1.6}
+.info-box.amber{background:#fffbeb;border:1px solid #fde68a;color:#92400e}
+.info-box.green{background:#f0fdf4;border:1px solid #bbf7d0;color:#166534}
+.info-box.blue{background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af}
+
+/* ── NAV ── */
+.nav-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.nav-item{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--border);border-radius:8px;padding:8px 12px}
+.nav-fund{flex:1;font-size:11.5px;font-weight:600;color:#374151;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav-current{font-size:10px;color:var(--gray);margin-right:4px;white-space:nowrap}
+.nav-input{width:85px;border:1px solid var(--border);border-radius:6px;padding:4px 6px;font-size:12px;text-align:right;outline:none}
+.nav-input:focus{border-color:var(--indigo)}
+
+/* ── SETTINGS ── */
+.settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.settings-card{background:#fff;border-radius:10px;padding:20px;border:1px solid var(--border)}
+.settings-card h3{font-size:14px;font-weight:800;color:#111827;margin-bottom:4px}
+.settings-card p{font-size:12px;color:#6b7280;margin-bottom:16px;line-height:1.5}
+.sheet-id-display{background:#f1f5f9;border-radius:8px;padding:10px 14px;font-family:monospace;font-size:12px;color:#334155;word-break:break-all;margin-bottom:12px}
+.client-list{list-style:none}
+.client-item{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #f3f4f6;font-size:13px}
+.client-item:last-child{border-bottom:none}
+
+/* ── FLASH / TOAST ── */
+.flash{padding:12px 16px;border-radius:8px;font-weight:700;font-size:13px;margin-bottom:14px;display:none}
+.flash.show{display:block}
+.flash.green-flash{background:#d1fae5;border:1px solid #6ee7b7;color:#065f46}
+.flash.red-flash{background:#fee2e2;border:1px solid #fca5a5;color:#991b1b}
+#toast{position:fixed;bottom:24px;right:24px;background:#1a1a2e;color:#fff;padding:12px 18px;border-radius:10px;font-size:13px;font-weight:700;display:none;z-index:2000;box-shadow:0 4px 20px rgba(0,0,0,.3)}
+
+/* ── SPINNER ── */
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite;vertical-align:middle;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── RESPONSIVE ── */
+@media(max-width:900px){
+  .chart-row,.inv-grid,.perf-grid,.nav-grid,.settings-grid{grid-template-columns:1fr}
+  .form-grid{grid-template-columns:1fr 1fr}
+  .header{flex-direction:column;align-items:flex-start}
+}
+@media(max-width:600px){.form-grid{grid-template-columns:1fr}.header-stats{gap:14px}}
+</style>
+</head>
+<body>
+
+<div id="toast"></div>
+
+<!-- ══ SETUP OVERLAY ══════════════════════════════════════════════════════ -->
+<div id="setup-overlay">
+  <div class="setup-box">
+    <div class="setup-logo">📊</div>
+    <div class="setup-title">Family Portfolio Tracker</div>
+    <div class="setup-sub">Connect your Google Sheet to sync data across all devices & clients</div>
+
+    <div class="setup-steps-nav">
+      <div class="snav done" id="snav1"></div>
+      <div class="snav" id="snav2"></div>
+      <div class="snav" id="snav3"></div>
+    </div>
+
+    <!-- Step 1: Choose mode -->
+    <div class="setup-step active" id="step1">
+      <div class="step-num">Step 1 of 3 — Choose how to store your data</div>
+      <h3>Where would you like to save your data?</h3>
+      <p>Choose Google Sheets to access your portfolio from any device and share with clients. Choose Local for offline-only use on this device.</p>
+      <button class="setup-btn" onclick="goStep(2)">☁️ Connect Google Sheets (Recommended)</button>
+      <button class="setup-btn setup-btn-sec offline-btn" onclick="useLocalMode()">💾 Use Local Storage (This device only)</button>
+    </div>
+
+    <!-- Step 2: Google Cloud setup -->
+    <div class="setup-step" id="step2">
+      <div class="step-num">Step 2 of 3 — One-time Google Cloud setup (free)</div>
+      <h3>Set up your Google API credentials</h3>
+      <p>You need a free Google Cloud project to let this app read/write your Google Sheets. This takes about 5 minutes and you only do it once.</p>
+      <ul class="check-list">
+        <li>Go to <strong>console.cloud.google.com</strong> → Create a new project</li>
+        <li>Search "Google Sheets API" → Enable it</li>
+        <li>Go to <strong>APIs & Services → Credentials → Create OAuth 2.0 Client ID</strong></li>
+        <li>Application type: <strong>Web application</strong></li>
+        <li>Add your GitHub Pages URL to "Authorised JavaScript origins" (e.g. <code>https://yourusername.github.io</code>)</li>
+        <li>Also add <strong>http://localhost</strong> for local testing</li>
+        <li>Copy your <strong>Client ID</strong> and paste below</li>
+      </ul>
+      <input class="setup-input" id="setup-client-id" placeholder="Paste your OAuth Client ID here (ends in .apps.googleusercontent.com)">
+      <input class="setup-input" id="setup-sheet-id" placeholder="Google Sheet ID (from Sheet URL — the long alphanumeric string)">
+      <p style="font-size:11px;color:#9ca3af;margin-top:-8px;margin-bottom:12px">Sheet URL format: docs.google.com/spreadsheets/d/<strong>THIS_PART</strong>/edit</p>
+      <button class="setup-btn" onclick="saveGoogleConfig()">Continue →</button>
+      <button class="offline-btn" onclick="goStep(1)">← Back</button>
+    </div>
+
+    <!-- Step 3: Authorize -->
+    <div class="setup-step" id="step3">
+      <div class="step-num">Step 3 of 3 — Sign in with Google</div>
+      <h3>Authorize access to your Google Sheet</h3>
+      <p>Click below to sign in with your Google account. The app will only access the specific Sheet you provided — nothing else in your Drive.</p>
+      <div id="g-signin-area" style="margin-bottom:16px">
+        <button class="setup-btn" id="signin-btn" onclick="startGoogleSignIn()">
+          <svg style="vertical-align:middle;margin-right:8px" width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20H24v8h11.3C33.6 33.3 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.7 1.1 7.8 2.9l5.7-5.7C34 6.5 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20c11 0 20-8 20-20 0-1.3-.1-2.7-.4-4z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.6 15.1 18.9 12 24 12c3 0 5.7 1.1 7.8 2.9l5.7-5.7C34 6.5 29.3 4 24 4 16.3 4 9.7 8.4 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.8-1.8 13.4-4.7l-6.2-5.2C29.3 35.4 26.8 36 24 36c-5.1 0-9.5-2.8-11.2-6.9l-6.5 5C9.6 39.5 16.3 44 24 44z"/><path fill="#1976D2" d="M43.6 20H24v8h11.3c-.9 2.5-2.6 4.6-4.7 6.1l6.2 5.2C40.8 36.2 44 30.5 44 24c0-1.3-.1-2.7-.4-4z"/></svg>
+          Sign in with Google
+        </button>
+      </div>
+      <div id="auth-status" style="font-size:13px;color:#6b7280;min-height:20px"></div>
+      <button class="offline-btn" onclick="goStep(2)" style="margin-top:12px">← Back</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MAIN APP ═══════════════════════════════════════════════════════════ -->
+<div id="main-app" style="display:none">
+
+<!-- Header -->
+<div class="header">
+  <div class="header-left">
+    <div class="header-title">
+      <h1 id="hdr-name">Family Portfolio Tracker</h1>
+      <p id="hdr-sub">Loading…</p>
+    </div>
+    <div class="sync-badge" id="sync-badge">
+      <div class="sync-dot" id="sync-dot"></div>
+      <span id="sync-txt">Ready</span>
+    </div>
+  </div>
+  <div class="header-stats">
+    <div class="hstat"><div class="hstat-val" id="h-invested">—</div><div class="hstat-lbl">Invested</div></div>
+    <div class="hstat"><div class="hstat-val" id="h-value">—</div><div class="hstat-lbl">Value</div></div>
+    <div class="hstat"><div class="hstat-val" id="h-gain">—</div><div class="hstat-lbl">Gain/Loss</div></div>
+    <div class="hstat"><div class="hstat-val" id="h-ret">—</div><div class="hstat-lbl">Abs Return</div></div>
+  </div>
+  <div class="hdr-right">
+    <button class="hdr-btn" onclick="forceSyncAll()" title="Sync now">🔄 Sync</button>
+    <button class="hdr-btn" onclick="switchTab('settings',null)">⚙️ Settings</button>
+  </div>
+</div>
+
+<!-- Tabs -->
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('dashboard',this)">📊 Dashboard</button>
+  <button class="tab-btn" onclick="switchTab('portfolio',this)">💼 Portfolio</button>
+  <button class="tab-btn" onclick="switchTab('sip',this)">📅 SIP & Lumpsum</button>
+  <button class="tab-btn" onclick="switchTab('nav',this)">🔄 NAV Refresh</button>
+  <button class="tab-btn" onclick="switchTab('settings',this)">⚙️ Settings</button>
+</div>
+
+<div class="content">
+
+<!-- DASHBOARD -->
+<div id="tab-dashboard" class="tab-pane active">
+  <div class="stat-grid" id="dash-stats"></div>
+  <div class="chart-row">
+    <div class="chart-card"><div class="chart-title">Portfolio by Investor</div><canvas id="pieChart" height="210"></canvas></div>
+    <div class="chart-card"><div class="chart-title">Invested vs Current Value (₹ Lakhs)</div><canvas id="barChart" height="210"></canvas></div>
+  </div>
+  <div class="inv-grid" id="inv-summary"></div>
+  <div class="perf-grid">
+    <div class="perf-card"><div class="chart-title">🏆 Top Performers</div><div id="top-perf"></div></div>
+    <div class="perf-card"><div class="chart-title">⚠️ Underperformers</div><div id="bot-perf"></div></div>
+  </div>
+</div>
+
+<!-- PORTFOLIO -->
+<div id="tab-portfolio" class="tab-pane">
+  <div class="ctrl-bar">
+    <input type="text" id="port-search" placeholder="🔍 Search fund or folio…" oninput="renderPortfolio()">
+    <div class="filter-pills" id="port-pills"></div>
+    <button class="btn btn-primary btn-lg" style="margin-left:auto" onclick="toggleAddPort()">+ Add Holding</button>
+  </div>
+  <div id="add-port-form" style="display:none"></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th>Investor</th><th>Fund</th><th>Folio</th>
+        <th class="num">Units</th><th class="num">Invested</th>
+        <th class="num">Avg NAV</th><th class="num">Curr NAV</th>
+        <th class="num">Curr Value</th><th class="num">Gain/Loss</th>
+        <th class="num">Abs Ret</th><th class="num">XIRR</th><th>Actions</th>
+      </tr></thead>
+      <tbody id="port-tbody"></tbody>
+      <tfoot><tr id="port-foot"></tr></tfoot>
+    </table>
+  </div>
+</div>
+
+<!-- SIP -->
+<div id="tab-sip" class="tab-pane">
+  <div class="stat-grid" id="sip-stats"></div>
+  <div class="ctrl-bar">
+    <div class="filter-pills" id="sip-pills"></div>
+    <button class="btn btn-primary btn-lg" style="margin-left:auto" onclick="toggleAddSip()">+ Add SIP / Lumpsum</button>
+  </div>
+  <div id="add-sip-form" style="display:none"></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th>Investor</th><th>Fund</th><th>Folio</th><th>Mode</th>
+        <th class="num">Amount</th><th>SIP Date</th><th>Start</th><th>End</th>
+        <th>Status</th><th>Registrar</th><th>Actions</th>
+      </tr></thead>
+      <tbody id="sip-tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- NAV -->
+<div id="tab-nav" class="tab-pane">
+  <div class="info-box amber">
+    <strong>💡 How to use:</strong> Enter the latest NAV for each fund, then click Apply. Get NAVs from
+    <a href="https://www.amfiindia.com/nav-history-download" target="_blank" style="color:#b45309;font-weight:700">AMFI India</a> or your broker app.
+    Changes are saved to your Google Sheet automatically.
+  </div>
+  <div id="nav-flash" class="flash green-flash"></div>
+  <div class="nav-grid" id="nav-grid"></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">
+    <button class="btn btn-primary btn-lg" onclick="applyNAVs()">🔄 Apply NAVs & Recalculate</button>
+    <button class="btn btn-cancel btn-lg" onclick="clearNAVInputs()">Clear Inputs</button>
+  </div>
+</div>
+
+<!-- SETTINGS -->
+<div id="tab-settings" class="tab-pane">
+  <div class="info-box blue" style="margin-bottom:20px">
+    <strong>⚙️ Settings & Multi-client Setup</strong><br>
+    Each client gets their own Google Sheet. Share the dashboard URL and give them their Sheet ID to enter on first login.
+    You can manage all clients by switching Sheet IDs here.
+  </div>
+  <div class="settings-grid">
+    <!-- Current connection -->
+    <div class="settings-card">
+      <h3>☁️ Current Google Sheet</h3>
+      <p>Your data is syncing to this Sheet. Open it in Google Sheets to see the raw data.</p>
+      <div class="sheet-id-display" id="settings-sheet-id">Not connected</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-primary" onclick="openSheet()">📄 Open Sheet</button>
+        <button class="btn btn-edit" onclick="changeSheet()">🔄 Switch Sheet</button>
+        <button class="btn btn-cancel" onclick="disconnectGoogle()">⬡ Disconnect</button>
+      </div>
+    </div>
+    <!-- Client manager -->
+    <div class="settings-card">
+      <h3>👥 Switch Client / Sheet</h3>
+      <p>Quickly switch between different client portfolios by entering their Sheet ID.</p>
+      <input class="setup-input" id="new-sheet-input" placeholder="Enter Sheet ID to switch to" style="margin-bottom:8px">
+      <input class="setup-input" id="new-sheet-label" placeholder="Client name / label (optional)" style="margin-bottom:8px">
+      <button class="btn btn-green" onclick="switchSheet()">Switch & Load Data</button>
+    </div>
+    <!-- Saved clients -->
+    <div class="settings-card">
+      <h3>📋 Saved Clients</h3>
+      <p>Quick-switch between your saved client sheets.</p>
+      <ul class="client-list" id="client-list"></ul>
+      <div style="margin-top:12px;font-size:12px;color:#9ca3af">Clients are saved in your browser locally.</div>
+    </div>
+    <!-- Investor config -->
+    <div class="settings-card">
+      <h3>👤 Investors in Current Sheet</h3>
+      <p>These names are read from your data. To add a new investor, use it when adding a holding.</p>
+      <div id="investor-list" style="font-size:13px;line-height:2;color:#374151"></div>
+    </div>
+    <!-- Export / Import -->
+    <div class="settings-card">
+      <h3>💾 Local Backup</h3>
+      <p>Download your data as JSON. Useful if you ever want to migrate or keep an offline copy.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-primary" onclick="exportJSON()">⬇️ Export JSON</button>
+        <input type="file" id="import-file" accept=".json" onchange="importJSON(event)" style="display:none">
+        <button class="btn btn-edit" onclick="document.getElementById('import-file').click()">⬆️ Import JSON</button>
+      </div>
+    </div>
+    <!-- Danger zone -->
+    <div class="settings-card">
+      <h3>⚠️ Danger Zone</h3>
+      <p>Reset this sheet to the sample Gupta family data. This overwrites everything in the Sheet.</p>
+      <button class="btn btn-red" onclick="resetToDefaults()">Reset to Sample Data</button>
+    </div>
+  </div>
+</div>
+
+</div><!-- /content -->
+</div><!-- /main-app -->
+
+<!-- ══ SCRIPT ══════════════════════════════════════════════════════════════ -->
+<script>
+// ─── CONFIG & STATE ──────────────────────────────────────────────────────────
+let GOOGLE_CLIENT_ID = '';
+let SHEET_ID = '';
+let ACCESS_TOKEN = '';
+let USE_LOCAL = false;
+let portfolio = [];
+let sips = [];
+let portFilter = 'All', sipFilter = 'All';
+let editingPortId = null, editingSipId = null;
+let pieChart = null, barChart = null;
+let isSyncing = false;
+
+const SCOPES = 'https://www.googleapis.com/auth/spreadsheets';
+const SHEET_TABS = { portfolio: 'Portfolio', sip: 'SIP_Lumpsum' };
+
+// ─── DEFAULT DATA ─────────────────────────────────────────────────────────────
+const DEFAULT_PORTFOLIO = [
+  {id:1,investor:"Deekshant Gupta",folio:"38698321/69",fund:"ICICI Prudential MidCap Fund - Growth",units:167.614,invested:52000,avgNAV:310.24,currentNAV:340.88,currentValue:57136.36,gainLoss:5136.36,absReturn:0.0988,xirr:0.2033},
+  {id:2,investor:"Deekshant Gupta",folio:"91479753971",fund:"Motilal Oswal Midcap Fund-Regular Plan-Growth Option",units:977.623,invested:95000,avgNAV:97.17,currentNAV:93.80,currentValue:91703.41,gainLoss:-3296.59,absReturn:-0.0347,xirr:-0.0426},
+  {id:3,investor:"Deekshant Gupta",folio:"51486624052",fund:"quant Small Cap Fund - Growth - Regular Plan",units:401.555,invested:100000,avgNAV:249.03,currentNAV:273.66,currentValue:109890.61,gainLoss:9890.61,absReturn:0.0989,xirr:0.1196},
+  {id:4,investor:"Deekshant Gupta",folio:"61413112995",fund:"Sundaram Aggressive Hybrid Fund - IDCW",units:77165.06,invested:2200000,avgNAV:28.51,currentNAV:24.86,currentValue:1918454,gainLoss:-281546,absReturn:-0.128,xirr:-0.087},
+  {id:5,investor:"Deekshant Gupta",folio:"13331555/84",fund:"Tata Small Cap Fund-Regular Plan-Growth",units:1312.032,invested:48000,avgNAV:36.58,currentNAV:36.71,currentValue:48168.64,gainLoss:168.64,absReturn:0.0035,xirr:0.0069},
+  {id:6,investor:"Nidhi Gupta",folio:"15287901/31",fund:"HDFC Balanced Advantage Fund - IDCW Plan",units:34975.89,invested:1074424.82,avgNAV:30.72,currentNAV:36.38,currentValue:1272458,gainLoss:198034,absReturn:0.1843,xirr:0.0575},
+  {id:7,investor:"Nidhi Gupta",folio:"25764361/09",fund:"ICICI Prudential Large Cap Fund - Growth",units:405.888,invested:39000,avgNAV:96.09,currentNAV:107.56,currentValue:43657.30,gainLoss:4657.30,absReturn:0.1194,xirr:0.0710},
+  {id:8,investor:"Nidhi Gupta",folio:"72614832913",fund:"Mirae Asset Flexi Cap Fund - Regular Plan - Growth",units:5664.83,invested:78000,avgNAV:13.77,currentNAV:15.85,currentValue:89810.21,gainLoss:11810.21,absReturn:0.1514,xirr:0.0876},
+  {id:9,investor:"Nidhi Gupta",folio:"72614832913",fund:"Mirae Asset Large & Midcap Fund - Regular Plan - Growth",units:1975.46,invested:173000,avgNAV:87.57,currentNAV:152.71,currentValue:301674.90,gainLoss:128674.90,absReturn:0.7438,xirr:0.1519},
+  {id:10,investor:"Nidhi Gupta",folio:"414280629961",fund:"Nippon India Small Cap Fund - Growth Plan",units:278.717,invested:39000,avgNAV:139.93,currentNAV:176.60,currentValue:49220.17,gainLoss:10220.17,absReturn:0.2621,xirr:0.1515},
+  {id:11,investor:"Nidhi Gupta",folio:"33079593",fund:"SBI Small Cap Fund - Regular Plan - Growth",units:379.986,invested:58500,avgNAV:153.95,currentNAV:172.28,currentValue:65463.11,gainLoss:6963.11,absReturn:0.119,xirr:0.0707},
+  {id:12,investor:"Nidhi Gupta",folio:"61411708712",fund:"Sundaram Aggressive Hybrid Fund - IDCW",units:26524.40,invested:751730.65,avgNAV:28.34,currentNAV:24.86,currentValue:659441.60,gainLoss:-92289.05,absReturn:-0.1228,xirr:-0.1153},
+  {id:13,investor:"Ramji Gupta",folio:"1038346672",fund:"Aditya Birla Sun Life ELSS Tax Saver Fund - Growth",units:3879.009,invested:146471.39,avgNAV:37.76,currentNAV:60.76,currentValue:235688.60,gainLoss:89217.21,absReturn:0.609,xirr:0.1584},
+  {id:14,investor:"Ramji Gupta",folio:"91050650431",fund:"Axis ELSS Tax Saver Fund - Regular Plan - Growth",units:3035.169,invested:156000,avgNAV:51.40,currentNAV:94.13,currentValue:285706.90,gainLoss:129706.90,absReturn:0.8315,xirr:0.1067},
+  {id:15,investor:"Ramji Gupta",folio:"9916036/46",fund:"DSP India T.I.G.E.R. Fund - Regular Plan - Growth",units:52.485,invested:15000,avgNAV:285.80,currentNAV:356.70,currentValue:18721.45,gainLoss:3721.45,absReturn:0.2481,xirr:0.198},
+  {id:16,investor:"Ramji Gupta",folio:"21793920/23",fund:"HDFC Balanced Advantage Fund - IDCW Plan",units:23340.37,invested:704268.01,avgNAV:30.17,currentNAV:36.38,currentValue:849146.20,gainLoss:144878.19,absReturn:0.2057,xirr:0.062},
+  {id:17,investor:"Ramji Gupta",folio:"499385220957",fund:"Nippon India Small Cap Fund - Growth Plan",units:345.378,invested:57000,avgNAV:165.04,currentNAV:176.60,currentValue:60992.17,gainLoss:3992.17,absReturn:0.07,xirr:0.1105},
+  {id:18,investor:"Ramji Gupta",folio:"499385220957",fund:"Nippon India Growth Mid Cap Fund-Growth Plan",units:155.819,invested:649975,avgNAV:4171.34,currentNAV:4429.30,currentValue:690170.30,gainLoss:40195.30,absReturn:0.0618,xirr:0.1013},
+  {id:19,investor:"Ramji Gupta",folio:"15980644",fund:"Parag Parikh Flexi Cap Fund - Regular Plan - Growth",units:6363.663,invested:500000,avgNAV:78.57,currentNAV:82.62,currentValue:525781.10,gainLoss:25781.10,absReturn:0.0516,xirr:0.0324},
+  {id:20,investor:"Ramji Gupta",folio:"51092119382",fund:"quant Small Cap Fund - Growth - Regular Plan",units:279.187,invested:70000,avgNAV:250.73,currentNAV:273.66,currentValue:76402.98,gainLoss:6402.98,absReturn:0.0915,xirr:0.1705},
+  {id:21,investor:"Ramji Gupta",folio:"61412267062",fund:"Sundaram Aggressive Hybrid Fund - IDCW",units:70460.34,invested:2000000,avgNAV:28.38,currentNAV:24.86,currentValue:1751764,gainLoss:-248236,absReturn:-0.1241,xirr:-0.0808},
+  {id:22,investor:"Ramji Gupta",folio:"12604902/65",fund:"Tata India Innovation Fund - Regular Growth",units:20000,invested:200000,avgNAV:10.00,currentNAV:9.72,currentValue:194402,gainLoss:-5598,absReturn:-0.028,xirr:-0.0181},
+  {id:23,investor:"Ramji Gupta",folio:"599383025476",fund:"UTI Multi Cap Fund - Regular Plan - Growth Option",units:53139.49,invested:549975,avgNAV:10.35,currentNAV:10.22,currentValue:543266.30,gainLoss:-6708.70,absReturn:-0.0122,xirr:-0.0183},
+  {id:24,investor:"Nidhi Gupta",folio:"19156152",fund:"Parag Parikh Flexi Cap Fund - Regular Plan - Growth",units:5885.174,invested:500000,avgNAV:84.96,currentNAV:82.62,currentValue:486247.20,gainLoss:-13752.80,absReturn:-0.0275,xirr:-0.0775},
+  {id:25,investor:"Nidhi Gupta",folio:"15287901/31",fund:"HDFC Flexi Cap Fund - Growth Plan",units:255.270,invested:510000,avgNAV:1997.88,currentNAV:1984.78,currentValue:506655.90,gainLoss:-3344.10,absReturn:-0.0066,xirr:-0.0202}
+];
+const DEFAULT_SIPS = [
+  {id:1,investor:"Deekshant Gupta",folio:"38698321/69",fund:"ICICI Prudential MidCap Fund - Growth",mode:"SIP",startDate:"2025-06-15",endDate:"2036-12-15",amount:4000,frequency:"Monthly",sipDate:15,status:"Active",registrar:"CAMS"},
+  {id:2,investor:"Deekshant Gupta",folio:"91479753971",fund:"Motilal Oswal Midcap Fund-Regular Plan-Growth Option",mode:"SIP",startDate:"2024-11-22",endDate:"2036-09-30",amount:5000,frequency:"Monthly",sipDate:22,status:"Active",registrar:"KFIN"},
+  {id:3,investor:"Deekshant Gupta",folio:"51486624052",fund:"quant Small Cap Fund - Growth - Regular Plan",mode:"SIP",startDate:"2024-11-05",endDate:"2036-12-05",amount:5000,frequency:"Monthly",sipDate:5,status:"Active",registrar:"KFIN"},
+  {id:4,investor:"Deekshant Gupta",folio:"61413112995",fund:"Sundaram Aggressive Hybrid Fund - IDCW",mode:"Lumpsum",startDate:"2024-10-04",endDate:"2024-10-04",amount:1200000,frequency:"-",sipDate:null,status:"Active",registrar:"KFIN"},
+  {id:5,investor:"Deekshant Gupta",folio:"61413112995",fund:"Sundaram Aggressive Hybrid Fund - IDCW",mode:"Lumpsum",startDate:"2025-03-11",endDate:"2025-03-11",amount:1000000,frequency:"-",sipDate:null,status:"Active",registrar:"KFIN"},
+  {id:6,investor:"Deekshant Gupta",folio:"13331555/84",fund:"Tata Small Cap Fund-Regular Plan-Growth",mode:"SIP",startDate:"2025-06-27",endDate:"2036-12-27",amount:4000,frequency:"Monthly",sipDate:27,status:"Active",registrar:"CAMS"},
+  {id:7,investor:"Nidhi Gupta",folio:"15287901/31",fund:"HDFC Balanced Advantage Fund - IDCW Plan",mode:"Transfer In",startDate:"2023-03-31",endDate:"2023-03-31",amount:303803.70,frequency:"-",sipDate:null,status:"Active",registrar:"CAMS"},
+  {id:8,investor:"Nidhi Gupta",folio:"25764361/09",fund:"ICICI Prudential Large Cap Fund - Growth",mode:"SIP",startDate:"2023-03-31",endDate:"2099-12-31",amount:1000,frequency:"Monthly",sipDate:5,status:"Active",registrar:"CAMS"},
+  {id:9,investor:"Nidhi Gupta",folio:"72614832913",fund:"Mirae Asset Flexi Cap Fund - Regular Plan - Growth",mode:"SIP",startDate:"2023-03-28",endDate:"2099-12-25",amount:2000,frequency:"Monthly",sipDate:25,status:"Active",registrar:"KFIN"},
+  {id:10,investor:"Nidhi Gupta",folio:"72614832913",fund:"Mirae Asset Large & Midcap Fund - Regular Plan - Growth",mode:"SIP",startDate:"2023-03-28",endDate:"2099-12-21",amount:2500,frequency:"Monthly",sipDate:21,status:"Active",registrar:"KFIN"},
+  {id:11,investor:"Nidhi Gupta",folio:"414280629961",fund:"Nippon India Small Cap Fund - Growth Plan",mode:"SIP",startDate:"2023-05-15",endDate:"2099-12-15",amount:1000,frequency:"Monthly",sipDate:15,status:"Active",registrar:"KFIN"},
+  {id:12,investor:"Nidhi Gupta",folio:"33079593",fund:"SBI Small Cap Fund - Regular Plan - Growth",mode:"SIP",startDate:"2023-03-31",endDate:"2099-12-31",amount:1500,frequency:"Monthly",sipDate:5,status:"Active",registrar:"CAMS"},
+  {id:13,investor:"Nidhi Gupta",folio:"61411708712",fund:"Sundaram Aggressive Hybrid Fund - IDCW",mode:"Lumpsum",startDate:"2024-06-10",endDate:"2024-06-10",amount:50000,frequency:"-",sipDate:null,status:"Active",registrar:"KFIN"},
+  {id:14,investor:"Nidhi Gupta",folio:"15287901/31",fund:"HDFC Flexi Cap Fund - Growth Plan",mode:"SIP",startDate:"2026-04-28",endDate:"2044-12-28",amount:5000,frequency:"Monthly",sipDate:28,status:"Active",registrar:"CAMS"},
+  {id:15,investor:"Ramji Gupta",folio:"1038346672",fund:"Aditya Birla Sun Life ELSS Tax Saver Fund - Growth",mode:"Transfer In",startDate:"2023-03-24",endDate:"2023-03-24",amount:146471.39,frequency:"-",sipDate:null,status:"Active",registrar:"CAMS"},
+  {id:16,investor:"Ramji Gupta",folio:"91050650431",fund:"Axis ELSS Tax Saver Fund - Regular Plan - Growth",mode:"Transfer In",startDate:"2019-01-08",endDate:"2022-02-15",amount:4000,frequency:"Monthly",sipDate:15,status:"Active",registrar:"KFIN"},
+  {id:17,investor:"Ramji Gupta",folio:"9916036/46",fund:"DSP India T.I.G.E.R. Fund - Regular Plan - Growth",mode:"SIP",startDate:"2025-01-27",endDate:"2025-05-30",amount:3000,frequency:"Monthly",sipDate:25,status:"CANCELLED",registrar:"CAMS"},
+  {id:18,investor:"Ramji Gupta",folio:"21793920/23",fund:"HDFC Balanced Advantage Fund - IDCW Plan",mode:"Lumpsum",startDate:"2023-04-06",endDate:"2023-04-06",amount:400000,frequency:"-",sipDate:null,status:"Active",registrar:"CAMS"},
+  {id:19,investor:"Ramji Gupta",folio:"499385220957",fund:"Nippon India Small Cap Fund - Growth Plan",mode:"SIP",startDate:"2025-05-02",endDate:"2099-12-27",amount:4000,frequency:"Monthly",sipDate:27,status:"Active",registrar:"KFIN"},
+  {id:20,investor:"Ramji Gupta",folio:"499385220957",fund:"Nippon India Growth Mid Cap Fund-Growth Plan",mode:"Lumpsum",startDate:"2025-10-07",endDate:"2025-10-07",amount:499975,frequency:"-",sipDate:null,status:"Active",registrar:"KFIN"},
+  {id:21,investor:"Ramji Gupta",folio:"15980644",fund:"Parag Parikh Flexi Cap Fund - Regular Plan - Growth",mode:"Lumpsum",startDate:"2024-11-18",endDate:"2024-11-18",amount:500000,frequency:"-",sipDate:null,status:"Active",registrar:"CAMS"},
+  {id:22,investor:"Ramji Gupta",folio:"51092119382",fund:"quant Small Cap Fund - Growth - Regular Plan",mode:"SIP",startDate:"2025-05-02",endDate:"2099-12-15",amount:5000,frequency:"Monthly",sipDate:15,status:"Active",registrar:"KFIN"},
+  {id:23,investor:"Ramji Gupta",folio:"61412267062",fund:"Sundaram Aggressive Hybrid Fund - IDCW",mode:"Lumpsum",startDate:"2024-07-01",endDate:"2024-07-01",amount:50000,frequency:"-",sipDate:null,status:"Active",registrar:"KFIN"},
+  {id:24,investor:"Ramji Gupta",folio:"12604902/65",fund:"Tata India Innovation Fund - Regular Growth",mode:"Lumpsum",startDate:"2024-11-28",endDate:"2024-11-28",amount:200000,frequency:"-",sipDate:null,status:"Active",registrar:"CAMS"},
+  {id:25,investor:"Ramji Gupta",folio:"599383025476",fund:"UTI Multi Cap Fund - Regular Plan - Growth Option",mode:"Lumpsum",startDate:"2025-10-07",endDate:"2025-10-07",amount:499975,frequency:"-",sipDate:null,status:"Active",registrar:"KFIN"}
+];
+
+// ─── HELPERS ─────────────────────────────────────────────────────────────────
+const investors = () => [...new Set(portfolio.map(p=>p.investor))];
+const INV_PILL = {'Deekshant Gupta':'ip-d','Nidhi Gupta':'ip-n','Ramji Gupta':'ip-r'};
+const INV_CARD = {'Deekshant Gupta':'d','Nidhi Gupta':'n','Ramji Gupta':'r'};
+const INV_COLOR = {'Deekshant Gupta':'#4f46e5','Nidhi Gupta':'#be185d','Ramji Gupta':'#b45309'};
+
+function fi(n,d=2){return n==null?'—':Number(n).toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});}
+function fmtCr(n){const a=Math.abs(n),s=n<0?'-':'';if(a>=1e7)return s+'₹'+(a/1e7).toFixed(2)+' Cr';if(a>=1e5)return s+'₹'+(a/1e5).toFixed(2)+' L';return s+'₹'+fi(a);}
+function pct(n){return(n*100).toFixed(2)+'%';}
+function badge(v){return v>=0?`<span class="badge badge-green">▲ ${pct(v)}</span>`:`<span class="badge badge-red">▼ ${pct(Math.abs(v))}</span>`;}
+function invPill(inv){return `<span class="inv-pill ${INV_PILL[inv]||'ip-d'}">${inv.split(' ')[0]}</span>`;}
+function trunc(s,n=40){return s&&s.length>n?s.slice(0,n)+'…':s||'';}
+function nextId(arr){return arr.length?Math.max(...arr.map(x=>x.id))+1:1;}
+function recalc(row){const cv=row.units*row.currentNAV;row.currentValue=cv;row.gainLoss=cv-row.invested;row.absReturn=(cv-row.invested)/row.invested;return row;}
+function toast(msg,dur=2800){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';setTimeout(()=>t.style.display='none',dur);}
+function setSyncState(state,msg){
+  const dot=document.getElementById('sync-dot'),txt=document.getElementById('sync-txt');
+  dot.className='sync-dot'+(state==='syncing'?' syncing':state==='error'?' error':'');
+  txt.textContent=msg;
+}
+
+// ─── SETUP WIZARD ─────────────────────────────────────────────────────────────
+function goStep(n){
+  document.querySelectorAll('.setup-step').forEach(s=>s.classList.remove('active'));
+  document.getElementById('step'+n).classList.add('active');
+  for(let i=1;i<=3;i++) document.getElementById('snav'+i).classList.toggle('done',i<=n);
+}
+function saveGoogleConfig(){
+  const cid=document.getElementById('setup-client-id').value.trim();
+  const sid=document.getElementById('setup-sheet-id').value.trim();
+  if(!cid||!sid){alert('Please enter both Client ID and Sheet ID.');return;}
+  GOOGLE_CLIENT_ID=cid; SHEET_ID=sid;
+  localStorage.setItem('gfp_client_id',cid);
+  localStorage.setItem('gfp_sheet_id',sid);
+  goStep(3);
+}
+function useLocalMode(){
+  USE_LOCAL=true;
+  localStorage.setItem('gfp_mode','local');
+  loadLocalData();
+  launchApp();
+}
+
+// ─── GOOGLE AUTH ──────────────────────────────────────────────────────────────
+function startGoogleSignIn(){
+  const btn=document.getElementById('signin-btn');
+  btn.innerHTML='<span class="spinner"></span> Signing in…';
+  btn.disabled=true;
+
+  // Load Google Identity Services dynamically
+  const script=document.createElement('script');
+  script.src='https://accounts.google.com/gsi/client';
+  script.onload=()=>{
+    const client=google.accounts.oauth2.initTokenClient({
+      client_id:GOOGLE_CLIENT_ID,
+      scope:SCOPES,
+      callback:(resp)=>{
+        if(resp.error){
+          document.getElementById('auth-status').textContent='❌ Sign in failed: '+resp.error;
+          btn.innerHTML='Sign in with Google';btn.disabled=false;return;
+        }
+        ACCESS_TOKEN=resp.access_token;
+        localStorage.setItem('gfp_token',resp.access_token);
+        document.getElementById('auth-status').textContent='✅ Signed in! Loading your data…';
+        loadSheetData().then(()=>launchApp()).catch(err=>{
+          document.getElementById('auth-status').textContent='❌ Error loading sheet: '+err.message;
+          btn.innerHTML='Sign in with Google';btn.disabled=false;
+        });
+      }
+    });
+    client.requestAccessToken();
+  };
+  document.head.appendChild(script);
+}
+
+// ─── GOOGLE SHEETS API ────────────────────────────────────────────────────────
+const API = 'https://sheets.googleapis.com/v4/spreadsheets';
+
+async function sheetsRequest(path, method='GET', body=null){
+  const opts={method,headers:{'Authorization':'Bearer '+ACCESS_TOKEN,'Content-Type':'application/json'}};
+  if(body) opts.body=JSON.stringify(body);
+  const res=await fetch(API+path,opts);
+  if(res.status===401) throw new Error('AUTH_EXPIRED');
+  if(!res.ok){const e=await res.text();throw new Error(e);}
+  return res.json();
+}
+
+async function ensureSheetTabs(){
+  // Check existing tabs, create if missing
+  const meta=await sheetsRequest('/'+SHEET_ID+'?fields=sheets.properties.title');
+  const existing=meta.sheets.map(s=>s.properties.title);
+  const needed=[SHEET_TABS.portfolio,SHEET_TABS.sip];
+  const missing=needed.filter(t=>!existing.includes(t));
+  if(missing.length>0){
+    await sheetsRequest('/'+SHEET_ID+':batchUpdate','POST',{
+      requests:missing.map(title=>({addSheet:{properties:{title}}}))
+    });
+  }
+}
+
+async function loadSheetData(){
+  setSyncState('syncing','Loading…');
+  await ensureSheetTabs();
+  // Portfolio
+  try{
+    const pr=await sheetsRequest('/'+SHEET_ID+'/values/'+SHEET_TABS.portfolio+'!A:M');
+    if(pr.values&&pr.values.length>1){
+      portfolio=pr.values.slice(1).map((r,i)=>({
+        id:parseInt(r[0])||i+1,investor:r[1]||'',folio:r[2]||'',fund:r[3]||'',
+        units:parseFloat(r[4])||0,invested:parseFloat(r[5])||0,avgNAV:parseFloat(r[6])||0,
+        currentNAV:parseFloat(r[7])||0,currentValue:parseFloat(r[8])||0,
+        gainLoss:parseFloat(r[9])||0,absReturn:parseFloat(r[10])||0,xirr:parseFloat(r[11])||0
+      })).filter(r=>r.fund);
+    } else {
+      portfolio=JSON.parse(JSON.stringify(DEFAULT_PORTFOLIO));
+      await writePortfolioToSheet();
+    }
+  }catch(e){portfolio=JSON.parse(JSON.stringify(DEFAULT_PORTFOLIO));}
+
+  // SIPs
+  try{
+    const sr=await sheetsRequest('/'+SHEET_ID+'/values/'+SHEET_TABS.sip+'!A:K');
+    if(sr.values&&sr.values.length>1){
+      sips=sr.values.slice(1).map((r,i)=>({
+        id:parseInt(r[0])||i+1,investor:r[1]||'',folio:r[2]||'',fund:r[3]||'',
+        mode:r[4]||'SIP',startDate:r[5]||'',endDate:r[6]||'',
+        amount:parseFloat(r[7])||0,frequency:r[8]||'Monthly',
+        sipDate:r[9]?parseInt(r[9]):null,status:r[10]||'Active',registrar:r[11]||'CAMS'
+      })).filter(r=>r.fund);
+    } else {
+      sips=JSON.parse(JSON.stringify(DEFAULT_SIPS));
+      await writeSipsToSheet();
+    }
+  }catch(e){sips=JSON.parse(JSON.stringify(DEFAULT_SIPS));}
+
+  setSyncState('ready','Synced');
+  cacheLocally();
+}
+
+async function writePortfolioToSheet(){
+  const HEADERS=[['ID','Investor','Folio','Fund','Units','Invested','Avg NAV','Current NAV','Current Value','Gain/Loss','Abs Return','XIRR']];
+  const rows=portfolio.map(p=>[p.id,p.investor,p.folio,p.fund,p.units,p.invested,p.avgNAV,p.currentNAV,p.currentValue,p.gainLoss,p.absReturn,p.xirr]);
+  await sheetsRequest('/'+SHEET_ID+'/values/'+SHEET_TABS.portfolio+'!A:M?valueInputOption=RAW','PUT',{
+    range:SHEET_TABS.portfolio+'!A:M',majorDimension:'ROWS',values:[...HEADERS,...rows]
+  });
+}
+
+async function writeSipsToSheet(){
+  const HEADERS=[['ID','Investor','Folio','Fund','Mode','Start Date','End Date','Amount','Frequency','SIP Date','Status','Registrar']];
+  const rows=sips.map(s=>[s.id,s.investor,s.folio,s.fund,s.mode,s.startDate,s.endDate,s.amount,s.frequency,s.sipDate||'',s.status,s.registrar]);
+  await sheetsRequest('/'+SHEET_ID+'/values/'+SHEET_TABS.sip+'!A:L?valueInputOption=RAW','PUT',{
+    range:SHEET_TABS.sip+'!A:L',majorDimension:'ROWS',values:[...HEADERS,...rows]
+  });
+}
+
+async function syncToSheet(){
+  if(USE_LOCAL){cacheLocally();return;}
+  if(!ACCESS_TOKEN||!SHEET_ID){cacheLocally();return;}
+  setSyncState('syncing','Saving…');
+  try{
+    await Promise.all([writePortfolioToSheet(),writeSipsToSheet()]);
+    setSyncState('ready','Saved ✓');
+    cacheLocally();
+    setTimeout(()=>setSyncState('ready','Synced'),2000);
+  }catch(e){
+    if(e.message==='AUTH_EXPIRED'){setSyncState('error','Re-auth needed');toast('⚠️ Session expired. Please refresh and sign in again.');}
+    else{setSyncState('error','Sync failed');toast('⚠️ Sync failed: '+e.message);}
+    cacheLocally(); // always keep local copy
+  }
+}
+
+async function forceSyncAll(){
+  if(USE_LOCAL){toast('Running in local mode — no sync needed');return;}
+  toast('🔄 Syncing to Google Sheet…');
+  await syncToSheet();
+  toast('✅ Synced!');
+}
+
+// ─── LOCAL CACHE ──────────────────────────────────────────────────────────────
+function cacheLocally(){
+  localStorage.setItem('gfp_portfolio_cache',JSON.stringify(portfolio));
+  localStorage.setItem('gfp_sips_cache',JSON.stringify(sips));
+  localStorage.setItem('gfp_sheet_id',SHEET_ID);
+}
+function loadLocalData(){
+  try{
+    const p=localStorage.getItem('gfp_portfolio_cache');
+    const s=localStorage.getItem('gfp_sips_cache');
+    portfolio=p?JSON.parse(p):JSON.parse(JSON.stringify(DEFAULT_PORTFOLIO));
+    sips=s?JSON.parse(s):JSON.parse(JSON.stringify(DEFAULT_SIPS));
+  }catch(e){
+    portfolio=JSON.parse(JSON.stringify(DEFAULT_PORTFOLIO));
+    sips=JSON.parse(JSON.stringify(DEFAULT_SIPS));
+  }
+}
+
+// ─── LAUNCH ───────────────────────────────────────────────────────────────────
+function launchApp(){
+  document.getElementById('setup-overlay').style.display='none';
+  document.getElementById('main-app').style.display='block';
+  document.getElementById('hdr-sub').textContent=USE_LOCAL?'Local mode · '+new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):'Sheet: '+SHEET_ID.slice(0,16)+'… · '+new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+  updateHeader();
+  renderDashboard();
+  renderSettings();
+}
+
+// Check for saved credentials on load
+window.addEventListener('load',()=>{
+  const mode=localStorage.getItem('gfp_mode');
+  const cid=localStorage.getItem('gfp_client_id');
+  const sid=localStorage.getItem('gfp_sheet_id');
+  const tok=localStorage.getItem('gfp_token');
+  if(mode==='local'){
+    USE_LOCAL=true;loadLocalData();launchApp();return;
+  }
+  if(cid&&sid){
+    GOOGLE_CLIENT_ID=cid;SHEET_ID=sid;
+    document.getElementById('setup-client-id').value=cid;
+    document.getElementById('setup-sheet-id').value=sid;
+    if(tok){
+      ACCESS_TOKEN=tok;
+      loadLocalData(); // show cached data immediately
+      launchApp();
+      // Try to refresh/validate token in background
+      loadSheetData().then(()=>{updateHeader();renderDashboard();}).catch(()=>{
+        setSyncState('error','Re-auth needed');
+        toast('⚠️ Session expired. Go to Settings → Reconnect.');
+      });
+    } else {goStep(3);}
+  }
+});
+
+// ─── TABS ─────────────────────────────────────────────────────────────────────
+function switchTab(id, btn){
+  document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  if(btn) btn.classList.add('active');
+  else document.querySelectorAll('.tab-btn').forEach(b=>{if(b.textContent.toLowerCase().includes(id.slice(0,4))) b.classList.add('active');});
+  if(id==='dashboard')renderDashboard();
+  if(id==='portfolio')renderPortfolio();
+  if(id==='sip')renderSIP();
+  if(id==='nav')renderNAV();
+  if(id==='settings')renderSettings();
+}
+
+// ─── HEADER ───────────────────────────────────────────────────────────────────
+function updateHeader(){
+  const ti=portfolio.reduce((s,p)=>s+p.invested,0);
+  const tv=portfolio.reduce((s,p)=>s+p.currentValue,0);
+  const tg=tv-ti;
+  document.getElementById('h-invested').textContent=fmtCr(ti);
+  document.getElementById('h-value').textContent=fmtCr(tv);
+  document.getElementById('h-gain').textContent=fmtCr(tg);
+  document.getElementById('h-gain').style.color=tg>=0?'#6ee7b7':'#fca5a5';
+  document.getElementById('h-ret').textContent=pct(tg/ti);
+  document.getElementById('h-ret').style.color=tg>=0?'#6ee7b7':'#fca5a5';
+}
+
+// ─── DASHBOARD ────────────────────────────────────────────────────────────────
+function renderDashboard(){
+  const ti=portfolio.reduce((s,p)=>s+p.invested,0);
+  const tv=portfolio.reduce((s,p)=>s+p.currentValue,0);
+  const tg=tv-ti;
+  const invs=investors();
+  document.getElementById('dash-stats').innerHTML=`
+    <div class="stat-card"><div class="stat-label">Total Invested</div><div class="stat-value">${fmtCr(ti)}</div></div>
+    <div class="stat-card green"><div class="stat-label">Current Value</div><div class="stat-value">${fmtCr(tv)}</div></div>
+    <div class="stat-card ${tg>=0?'green':'red'}"><div class="stat-label">Gain / Loss</div><div class="stat-value">${fmtCr(tg)}</div><div class="stat-sub">${pct(tg/ti)} overall</div></div>
+    <div class="stat-card amber"><div class="stat-label">Total Funds</div><div class="stat-value">${portfolio.length}</div></div>
+    <div class="stat-card pink"><div class="stat-label">Investors</div><div class="stat-value">${invs.length}</div></div>
+  `;
+  // Investor summary
+  document.getElementById('inv-summary').innerHTML=invs.map(inv=>{
+    const rows=portfolio.filter(p=>p.investor===inv);
+    const i=rows.reduce((s,p)=>s+p.invested,0),v=rows.reduce((s,p)=>s+p.currentValue,0),g=v-i;
+    return `<div class="inv-card ${INV_CARD[inv]||'d'}">
+      <div class="inv-name">${inv}</div>
+      <div class="inv-row"><span>Invested</span><strong>${fmtCr(i)}</strong></div>
+      <div class="inv-row"><span>Value</span><strong>${fmtCr(v)}</strong></div>
+      <div class="inv-row"><span>Gain/Loss</span><strong style="color:${g>=0?'#059669':'#dc2626'}">${fmtCr(g)}</strong></div>
+      <div class="inv-row"><span>Abs Return</span>${badge(g/i)}</div>
+      <div class="inv-row"><span>Funds</span><strong>${rows.length}</strong></div>
+    </div>`;
+  }).join('');
+
+  // Pie chart
+  const pieData=invs.map(inv=>portfolio.filter(p=>p.investor===inv).reduce((s,p)=>s+p.currentValue,0));
+  const pieColors=invs.map(inv=>INV_COLOR[inv]||'#6b7280');
+  if(pieChart)pieChart.destroy();
+  pieChart=new Chart(document.getElementById('pieChart'),{
+    type:'doughnut',
+    data:{labels:invs.map(i=>i.split(' ')[0]),datasets:[{data:pieData,backgroundColor:pieColors,borderWidth:2,borderColor:'#fff'}]},
+    options:{plugins:{legend:{position:'bottom',labels:{font:{size:12},padding:12}}},cutout:'55%'}
+  });
+
+  // Bar chart
+  const barData=invs.map(inv=>({
+    name:inv.split(' ')[0],
+    invested:portfolio.filter(p=>p.investor===inv).reduce((s,p)=>s+p.invested,0)/1e5,
+    value:portfolio.filter(p=>p.investor===inv).reduce((s,p)=>s+p.currentValue,0)/1e5
+  }));
+  if(barChart)barChart.destroy();
+  barChart=new Chart(document.getElementById('barChart'),{
+    type:'bar',
+    data:{labels:barData.map(d=>d.name),datasets:[
+      {label:'Invested',data:barData.map(d=>+d.invested.toFixed(2)),backgroundColor:'#c7d2fe',borderRadius:4},
+      {label:'Value',data:barData.map(d=>+d.value.toFixed(2)),backgroundColor:'#4f46e5',borderRadius:4}
+    ]},
+    options:{plugins:{legend:{position:'bottom',labels:{font:{size:12},padding:12}}},scales:{y:{ticks:{callback:v=>'₹'+v+'L'},grid:{color:'#f3f4f6'}},x:{grid:{display:false}}}}
+  });
+
+  const sorted=[...portfolio].sort((a,b)=>b.gainLoss-a.gainLoss);
+  document.getElementById('top-perf').innerHTML=sorted.slice(0,5).map(p=>`
+    <div class="perf-item"><div class="perf-fund" title="${p.fund}">${trunc(p.fund,52)}</div>
+    <div class="perf-meta"><span style="color:#9ca3af">${p.investor.split(' ')[0]}</span><span style="color:#059669;font-weight:700">+${fmtCr(p.gainLoss)}</span></div></div>`).join('');
+  document.getElementById('bot-perf').innerHTML=sorted.slice(-3).reverse().map(p=>`
+    <div class="perf-item"><div class="perf-fund" title="${p.fund}">${trunc(p.fund,52)}</div>
+    <div class="perf-meta"><span style="color:#9ca3af">${p.investor.split(' ')[0]}</span><span style="color:#dc2626;font-weight:700">${fmtCr(p.gainLoss)}</span></div></div>`).join('');
+}
+
+// ─── PORTFOLIO ────────────────────────────────────────────────────────────────
+function renderPortfolio(){
+  const invs=['All',...investors()];
+  document.getElementById('port-pills').innerHTML=invs.map(inv=>{
+    const a=portFilter===inv;
+    const cls=a?(inv==='All'?'fpill active-all':inv==='Deekshant Gupta'?'fpill active-d':inv==='Nidhi Gupta'?'fpill active-n':'fpill active-r'):'fpill';
+    return `<button class="${cls}" onclick="portFilter='${inv}';renderPortfolio()">${inv==='All'?'All':inv.split(' ')[0]}</button>`;
+  }).join('');
+  const search=(document.getElementById('port-search')||{}).value||'';
+  const rows=portfolio.filter(p=>(portFilter==='All'||p.investor===portFilter)&&(search===''||p.fund.toLowerCase().includes(search.toLowerCase())||p.folio.includes(search)));
+  document.getElementById('port-tbody').innerHTML=rows.map(p=>p.id===editingPortId?portEditRow(p):portRow(p)).join('');
+  const ti=rows.reduce((s,p)=>s+p.invested,0),tv=rows.reduce((s,p)=>s+p.currentValue,0),tg=tv-ti;
+  document.getElementById('port-foot').innerHTML=`<td colspan="4" style="padding:10px 12px">TOTALS (${rows.length} holdings)</td>
+    <td class="num">₹${fi(ti)}</td><td colspan="2"></td><td class="num">₹${fi(tv)}</td>
+    <td class="num" style="color:${tg>=0?'#059669':'#dc2626'}">₹${fi(Math.abs(tg))}</td><td colspan="3"></td>`;
+}
+function portRow(p){
+  return `<tr><td>${invPill(p.investor)}</td><td title="${p.fund}"><strong>${trunc(p.fund,36)}</strong></td>
+    <td class="mono">${p.folio}</td><td class="num">${fi(p.units)}</td>
+    <td class="num">₹${fi(p.invested)}</td><td class="num">₹${fi(p.avgNAV)}</td>
+    <td class="num">₹${fi(p.currentNAV)}</td><td class="num"><strong>₹${fi(p.currentValue)}</strong></td>
+    <td class="num" style="color:${p.gainLoss>=0?'#059669':'#dc2626'};font-weight:700">${p.gainLoss>=0?'+':''}₹${fi(Math.abs(p.gainLoss))}</td>
+    <td class="num">${badge(p.absReturn)}</td><td class="num">${badge(p.xirr)}</td>
+    <td style="white-space:nowrap">
+      <button class="btn btn-edit btn-sm" onclick="editingPortId=${p.id};renderPortfolio()">✏️</button>
+      <button class="btn btn-del btn-sm" onclick="deletePort(${p.id})" style="margin-left:4px">🗑️</button>
+    </td></tr>`;
+}
+function portEditRow(p){
+  const iOpts=investors().map(i=>`<option${i===p.investor?' selected':''}>${i}</option>`).join('');
+  return `<tr style="background:#fefce8">
+    <td><select class="edit-select" id="ep-inv">${iOpts}</select></td>
+    <td><input class="edit-input" id="ep-fund" value="${p.fund}" style="min-width:170px"></td>
+    <td><input class="edit-input" id="ep-folio" value="${p.folio}" style="width:100px"></td>
+    <td><input class="edit-input" id="ep-units" value="${p.units}" style="width:72px" type="number" step="0.001"></td>
+    <td><input class="edit-input" id="ep-inv2" value="${p.invested}" style="width:85px" type="number"></td>
+    <td><input class="edit-input" id="ep-avg" value="${p.avgNAV}" style="width:65px" type="number" step="0.01"></td>
+    <td><input class="edit-input" id="ep-nav" value="${p.currentNAV}" style="width:65px" type="number" step="0.01"></td>
+    <td colspan="2" style="color:#9ca3af;font-style:italic;font-size:11px">auto-calculated</td>
+    <td><input class="edit-input" id="ep-xirr" value="${p.xirr}" style="width:55px" type="number" step="0.001"></td>
+    <td style="white-space:nowrap">
+      <button class="btn btn-save btn-sm" onclick="saveEditPort(${p.id})">✅</button>
+      <button class="btn btn-cancel btn-sm" onclick="editingPortId=null;renderPortfolio()" style="margin-left:4px">✖</button>
+    </td></tr>`;
+}
+function saveEditPort(id){
+  const idx=portfolio.findIndex(p=>p.id===id);if(idx<0)return;
+  const r={...portfolio[idx],investor:document.getElementById('ep-inv').value,fund:document.getElementById('ep-fund').value,folio:document.getElementById('ep-folio').value,
+    units:parseFloat(document.getElementById('ep-units').value)||0,invested:parseFloat(document.getElementById('ep-inv2').value)||0,
+    avgNAV:parseFloat(document.getElementById('ep-avg').value)||0,currentNAV:parseFloat(document.getElementById('ep-nav').value)||0,
+    xirr:parseFloat(document.getElementById('ep-xirr').value)||0};
+  recalc(r);portfolio[idx]=r;editingPortId=null;
+  syncToSheet();updateHeader();renderPortfolio();toast('✅ Saved');
+}
+function deletePort(id){
+  if(!confirm('Delete this holding?'))return;
+  portfolio=portfolio.filter(p=>p.id!==id);
+  syncToSheet();updateHeader();renderPortfolio();toast('🗑️ Deleted');
+}
+function toggleAddPort(){
+  const f=document.getElementById('add-port-form');
+  f.style.display=f.style.display==='none'?'block':'none';
+  if(f.style.display==='block') f.innerHTML=`<div class="form-box">
+    <div class="form-title">➕ New Portfolio Holding</div>
+    <div class="form-grid">
+      <label class="form-label">Investor<select id="ap-inv">${investors().map(i=>`<option>${i}</option>`).join('')}<option>Add New…</option></select></label>
+      <label class="form-label">Folio<input id="ap-folio" placeholder="e.g. 38698321/69"></label>
+      <label class="form-label">Fund Name<input id="ap-fund" placeholder="Full fund name" style="grid-column:span 2"></label>
+      <label class="form-label">Total Units<input id="ap-units" type="number" step="0.001" placeholder="0.000"></label>
+      <label class="form-label">Amount Invested (₹)<input id="ap-inv2" type="number" placeholder="0"></label>
+      <label class="form-label">Average NAV<input id="ap-avg" type="number" step="0.01" placeholder="0.00"></label>
+      <label class="form-label">Current NAV<input id="ap-nav" type="number" step="0.01" placeholder="0.00"></label>
+      <label class="form-label">XIRR (decimal)<input id="ap-xirr" type="number" step="0.001" placeholder="e.g. 0.12"></label>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-green" onclick="addPort()">✅ Save Holding</button>
+      <button class="btn btn-cancel" onclick="document.getElementById('add-port-form').style.display='none'">Cancel</button>
+    </div></div>`;
+}
+function addPort(){
+  let inv=document.getElementById('ap-inv').value;
+  if(inv==='Add New…'){inv=prompt('Enter new investor name:');if(!inv)return;}
+  const row={id:nextId(portfolio),investor:inv,folio:document.getElementById('ap-folio').value,fund:document.getElementById('ap-fund').value,
+    units:parseFloat(document.getElementById('ap-units').value)||0,invested:parseFloat(document.getElementById('ap-inv2').value)||0,
+    avgNAV:parseFloat(document.getElementById('ap-avg').value)||0,currentNAV:parseFloat(document.getElementById('ap-nav').value)||0,
+    xirr:parseFloat(document.getElementById('ap-xirr').value)||0};
+  recalc(row);portfolio.push(row);
+  document.getElementById('add-port-form').style.display='none';
+  syncToSheet();updateHeader();renderPortfolio();toast('✅ Holding added');
+}
+
+// ─── SIP ─────────────────────────────────────────────────────────────────────
+function renderSIP(){
+  const active=sips.filter(s=>s.mode==='SIP'&&s.status==='Active');
+  const monthly=active.reduce((s,x)=>s+x.amount,0);
+  document.getElementById('sip-stats').innerHTML=`
+    <div class="stat-card"><div class="stat-label">Active SIPs</div><div class="stat-value">${active.length}</div></div>
+    <div class="stat-card green"><div class="stat-label">Monthly SIP</div><div class="stat-value">₹${fi(monthly)}</div></div>
+    <div class="stat-card amber"><div class="stat-label">Annual SIP</div><div class="stat-value">₹${fi(monthly*12)}</div></div>
+    <div class="stat-card"><div class="stat-label">Total Entries</div><div class="stat-value">${sips.length}</div></div>`;
+  const invs=['All',...investors()];
+  document.getElementById('sip-pills').innerHTML=invs.map(inv=>{
+    const a=sipFilter===inv;
+    const cls=a?(inv==='All'?'fpill active-all':inv==='Deekshant Gupta'?'fpill active-d':inv==='Nidhi Gupta'?'fpill active-n':'fpill active-r'):'fpill';
+    return `<button class="${cls}" onclick="sipFilter='${inv}';renderSIP()">${inv==='All'?'All':inv.split(' ')[0]}</button>`;
+  }).join('');
+  const rows=sips.filter(s=>sipFilter==='All'||s.investor===sipFilter);
+  document.getElementById('sip-tbody').innerHTML=rows.map(s=>s.id===editingSipId?sipEditRow(s):sipRow(s)).join('');
+}
+function sipRow(s){
+  const mB=s.mode==='SIP'?'badge-blue':s.mode==='Lumpsum'?'badge-amber':'badge-purple';
+  const sB=s.status==='Active'?'badge-green':'badge-red';
+  return `<tr><td>${invPill(s.investor)}</td><td title="${s.fund}"><strong>${trunc(s.fund,36)}</strong></td>
+    <td class="mono">${s.folio}</td><td><span class="badge ${mB}">${s.mode}</span></td>
+    <td class="num"><strong>₹${fi(s.amount)}</strong></td><td style="text-align:center">${s.sipDate||'—'}</td>
+    <td style="font-size:11px;color:#6b7280">${s.startDate||'—'}</td><td style="font-size:11px;color:#6b7280">${s.endDate||'—'}</td>
+    <td><span class="badge ${sB}">${s.status}</span></td><td style="color:#6b7280;font-size:12px">${s.registrar||'—'}</td>
+    <td style="white-space:nowrap">
+      <button class="btn btn-edit btn-sm" onclick="editingSipId=${s.id};renderSIP()">✏️</button>
+      <button class="btn btn-del btn-sm" onclick="deleteSip(${s.id})" style="margin-left:4px">🗑️</button>
+    </td></tr>`;
+}
+function sipEditRow(s){
+  const iOpts=investors().map(i=>`<option${i===s.investor?' selected':''}>${i}</option>`).join('');
+  return `<tr style="background:#fefce8">
+    <td><select class="edit-select" id="es-inv">${iOpts}</select></td>
+    <td><input class="edit-input" id="es-fund" value="${s.fund}" style="min-width:150px"></td>
+    <td><input class="edit-input" id="es-folio" value="${s.folio}" style="width:95px"></td>
+    <td><select class="edit-select" id="es-mode"><option${s.mode==='SIP'?' selected':''}>SIP</option><option${s.mode==='Lumpsum'?' selected':''}>Lumpsum</option><option${s.mode==='Transfer In'?' selected':''}>Transfer In</option></select></td>
+    <td><input class="edit-input" id="es-amt" value="${s.amount}" style="width:80px" type="number"></td>
+    <td><input class="edit-input" id="es-sdate" value="${s.sipDate||''}" style="width:40px" type="number" min="1" max="31"></td>
+    <td><input class="edit-input" id="es-start" value="${s.startDate||''}" style="width:100px" type="date"></td>
+    <td><input class="edit-input" id="es-end" value="${s.endDate||''}" style="width:100px" type="date"></td>
+    <td><select class="edit-select" id="es-status"><option${s.status==='Active'?' selected':''}>Active</option><option${s.status==='CANCELLED'?' selected':''}>CANCELLED</option></select></td>
+    <td><select class="edit-select" id="es-reg"><option${s.registrar==='CAMS'?' selected':''}>CAMS</option><option${s.registrar==='KFIN'?' selected':''}>KFIN</option></select></td>
+    <td style="white-space:nowrap">
+      <button class="btn btn-save btn-sm" onclick="saveEditSip(${s.id})">✅</button>
+      <button class="btn btn-cancel btn-sm" onclick="editingSipId=null;renderSIP()" style="margin-left:4px">✖</button>
+    </td></tr>`;
+}
+function saveEditSip(id){
+  const idx=sips.findIndex(s=>s.id===id);if(idx<0)return;
+  sips[idx]={...sips[idx],investor:document.getElementById('es-inv').value,fund:document.getElementById('es-fund').value,folio:document.getElementById('es-folio').value,
+    mode:document.getElementById('es-mode').value,amount:parseFloat(document.getElementById('es-amt').value)||0,
+    sipDate:parseInt(document.getElementById('es-sdate').value)||null,startDate:document.getElementById('es-start').value,
+    endDate:document.getElementById('es-end').value,status:document.getElementById('es-status').value,registrar:document.getElementById('es-reg').value};
+  editingSipId=null;syncToSheet();renderSIP();toast('✅ Saved');
+}
+function deleteSip(id){
+  if(!confirm('Delete this entry?'))return;
+  sips=sips.filter(s=>s.id!==id);syncToSheet();renderSIP();toast('🗑️ Deleted');
+}
+function toggleAddSip(){
+  const f=document.getElementById('add-sip-form');
+  f.style.display=f.style.display==='none'?'block':'none';
+  if(f.style.display==='block') f.innerHTML=`<div class="form-box green-form">
+    <div class="form-title green-t">➕ New SIP / Lumpsum Entry</div>
+    <div class="form-grid">
+      <label class="form-label">Investor<select id="as-inv">${investors().map(i=>`<option>${i}</option>`).join('')}<option>Add New…</option></select></label>
+      <label class="form-label">Folio<input id="as-folio"></label>
+      <label class="form-label">Mode<select id="as-mode"><option>SIP</option><option>Lumpsum</option><option>Transfer In</option></select></label>
+      <label class="form-label">Registrar<select id="as-reg"><option>CAMS</option><option>KFIN</option></select></label>
+      <label class="form-label" style="grid-column:span 2">Fund Name<input id="as-fund" placeholder="Full fund name"></label>
+      <label class="form-label">Amount (₹)<input id="as-amt" type="number" placeholder="0"></label>
+      <label class="form-label">Frequency<select id="as-freq"><option>Monthly</option><option>Quarterly</option><option>-</option></select></label>
+      <label class="form-label">SIP Date<input id="as-sdate" type="number" min="1" max="31" placeholder="e.g. 15"></label>
+      <label class="form-label">Status<select id="as-status"><option>Active</option><option>CANCELLED</option></select></label>
+      <label class="form-label">Start Date<input id="as-start" type="date"></label>
+      <label class="form-label">End Date<input id="as-end" type="date"></label>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-green" onclick="addSip()">✅ Save Entry</button>
+      <button class="btn btn-cancel" onclick="document.getElementById('add-sip-form').style.display='none'">Cancel</button>
+    </div></div>`;
+}
+function addSip(){
+  let inv=document.getElementById('as-inv').value;
+  if(inv==='Add New…'){inv=prompt('Enter new investor name:');if(!inv)return;}
+  sips.push({id:nextId(sips),investor:inv,folio:document.getElementById('as-folio').value,fund:document.getElementById('as-fund').value,
+    mode:document.getElementById('as-mode').value,amount:parseFloat(document.getElementById('as-amt').value)||0,
+    frequency:document.getElementById('as-freq').value,sipDate:parseInt(document.getElementById('as-sdate').value)||null,
+    startDate:document.getElementById('as-start').value,endDate:document.getElementById('as-end').value,
+    status:document.getElementById('as-status').value,registrar:document.getElementById('as-reg').value});
+  document.getElementById('add-sip-form').style.display='none';
+  syncToSheet();renderSIP();toast('✅ Entry added');
+}
+
+// ─── NAV REFRESH ──────────────────────────────────────────────────────────────
+function renderNAV(){
+  const unique=[...new Map(portfolio.map(p=>[p.fund,p])).values()];
+  document.getElementById('nav-grid').innerHTML=unique.map(p=>`
+    <div class="nav-item">
+      <span class="nav-fund" title="${p.fund}">${trunc(p.fund,44)}</span>
+      <span class="nav-current">₹${fi(p.currentNAV)}</span>
+      <input class="nav-input" type="number" step="0.001" id="nv_${p.id}" placeholder="New NAV">
+    </div>`).join('');
+}
+function applyNAVs(){
+  const unique=[...new Map(portfolio.map(p=>[p.fund,p])).values()];
+  let changed=0;
+  unique.forEach(p=>{
+    const el=document.getElementById('nv_'+p.id);
+    if(el&&el.value){const nv=parseFloat(el.value);if(!isNaN(nv)&&nv>0){
+      portfolio=portfolio.map(row=>{if(row.fund===p.fund){const r={...row,currentNAV:nv};recalc(r);return r;}return row;});
+      changed++;
+    }}
+  });
+  if(!changed){toast('⚠️ No NAVs entered');return;}
+  syncToSheet();updateHeader();
+  const fl=document.getElementById('nav-flash');
+  fl.textContent=`✅ ${changed} fund(s) updated. Portfolio recalculated and saved to Sheet!`;
+  fl.classList.add('show');setTimeout(()=>fl.classList.remove('show'),5000);
+  renderNAV();toast(`✅ ${changed} NAV(s) applied`);
+}
+function clearNAVInputs(){document.querySelectorAll('.nav-input').forEach(i=>i.value='');}
+
+// ─── SETTINGS ────────────────────────────────────────────────────────────────
+function renderSettings(){
+  document.getElementById('settings-sheet-id').textContent=SHEET_ID||'Not connected';
+  document.getElementById('investor-list').innerHTML=investors().map(inv=>`<div style="display:flex;align-items:center;gap:8px"><span class="inv-pill ${INV_PILL[inv]||'ip-d'}">${inv.split(' ')[0]}</span>${inv}</div>`).join('');
+  renderClientList();
+}
+function renderClientList(){
+  const clients=JSON.parse(localStorage.getItem('gfp_clients')||'[]');
+  document.getElementById('client-list').innerHTML=clients.length?clients.map(c=>`
+    <li class="client-item">
+      <span>${c.label||c.sheetId.slice(0,16)+'…'}</span>
+      <button class="btn btn-edit btn-sm" onclick="loadClient('${c.sheetId}')">Switch</button>
+    </li>`).join(''):'<li style="color:#9ca3af;font-size:13px">No saved clients yet.</li>';
+}
+function switchSheet(){
+  const sid=document.getElementById('new-sheet-input').value.trim();
+  const lbl=document.getElementById('new-sheet-label').value.trim();
+  if(!sid){alert('Please enter a Sheet ID');return;}
+  // Save to client list
+  const clients=JSON.parse(localStorage.getItem('gfp_clients')||'[]');
+  if(sid!==SHEET_ID&&!clients.find(c=>c.sheetId===SHEET_ID)&&SHEET_ID){
+    const curLbl=prompt('Save current sheet with a label (e.g. "Gupta Family"):','My Portfolio');
+    if(curLbl)clients.push({sheetId:SHEET_ID,label:curLbl});
+    localStorage.setItem('gfp_clients',JSON.stringify(clients));
+  }
+  if(lbl&&!clients.find(c=>c.sheetId===sid)) clients.push({sheetId:sid,label:lbl});
+  localStorage.setItem('gfp_clients',JSON.stringify(clients));
+  SHEET_ID=sid;
+  localStorage.setItem('gfp_sheet_id',sid);
+  toast('🔄 Loading new sheet…');
+  loadSheetData().then(()=>{updateHeader();renderDashboard();renderSettings();toast('✅ Switched to new sheet!');}).catch(e=>toast('❌ Error: '+e.message));
+}
+function loadClient(sid){
+  SHEET_ID=sid;localStorage.setItem('gfp_sheet_id',sid);
+  toast('🔄 Loading…');
+  loadSheetData().then(()=>{updateHeader();renderDashboard();renderSettings();toast('✅ Loaded!');}).catch(e=>toast('❌ '+e.message));
+}
+function openSheet(){if(SHEET_ID)window.open('https://docs.google.com/spreadsheets/d/'+SHEET_ID,'_blank');}
+function changeSheet(){document.getElementById('new-sheet-input').value='';document.getElementById('new-sheet-input').focus();}
+function disconnectGoogle(){
+  if(!confirm('Disconnect Google account? You will need to sign in again.'))return;
+  ACCESS_TOKEN='';localStorage.removeItem('gfp_token');
+  setSyncState('error','Disconnected');toast('Disconnected. Refresh to reconnect.');
+}
+function exportJSON(){
+  const data={portfolio,sips,sheetId:SHEET_ID,exportedAt:new Date().toISOString()};
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+  a.download=`portfolio-backup-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();toast('✅ Backup downloaded');
+}
+function importJSON(e){
+  const file=e.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    try{
+      const data=JSON.parse(ev.target.result);
+      if(!data.portfolio)throw new Error('Invalid file');
+      if(!confirm(`Import ${data.portfolio.length} holdings and ${data.sips?.length||0} SIP entries?`))return;
+      portfolio=data.portfolio;sips=data.sips||[];
+      syncToSheet();updateHeader();renderDashboard();toast('✅ Imported!');
+    }catch(err){alert('Error: '+err.message);}
+  };reader.readAsText(file);e.target.value='';
+}
+function resetToDefaults(){
+  if(!confirm('Reset to sample Gupta family data? This will overwrite everything in the Sheet.'))return;
+  portfolio=JSON.parse(JSON.stringify(DEFAULT_PORTFOLIO));
+  sips=JSON.parse(JSON.stringify(DEFAULT_SIPS));
+  syncToSheet();updateHeader();renderDashboard();toast('✅ Reset to defaults');
+}
+</script>
+</body>
+</html>
